@@ -6,12 +6,6 @@ provider "aws" {
   region = var.aws_region
 }
 
-# ECR public API is only in us-east-1 (required for Karpenter Helm chart)
-provider "aws" {
-  alias  = "ecr"
-  region = "us-east-1"
-}
-
 provider "helm" {
   kubernetes = {
     host                   = module.eks.cluster_endpoint
@@ -44,10 +38,6 @@ data "aws_availability_zones" "available" {
     name   = "opt-in-status"
     values = ["opt-in-not-required"]
   }
-}
-
-data "aws_ecrpublic_authorization_token" "token" {
-  provider = aws.ecr
 }
 
 #-------------------------------------------------------------------------------
@@ -181,9 +171,6 @@ resource "helm_release" "karpenter" {
   chart      = "karpenter"
   version    = "1.6.0"
   wait       = false
-
-  repository_username = data.aws_ecrpublic_authorization_token.token.user_name
-  repository_password = data.aws_ecrpublic_authorization_token.token.password
 
   values = [
     <<-EOT
